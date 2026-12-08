@@ -97,6 +97,9 @@ public class gnomebot extends ListenerAdapter {
             if (name.vendor() != 0) {
                 child.add(TextDisplay.of(String.format("Vendor: %s", formatCurrency(name.vendor()))));
             }
+            if (price.allyPrice() == 9.223372036854776E14 && price.nPrice() == 9.223372036854776E14 && name.vendor() == 0) {
+                child.add(TextDisplay.of("It looks like your item might be worthless!"));
+            }
 
             Container container = Container.of(
                         TextDisplay.of("## [" + name.name()+"](https://www.wowhead.com/forever/item="+ price.itemID()+")"),
