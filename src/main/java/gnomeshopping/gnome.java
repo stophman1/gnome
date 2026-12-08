@@ -23,7 +23,7 @@ public class gnome {
         }
         JDA api = JDABuilder.createDefault(prop.getProperty("token"))
                 .enableIntents(GatewayIntent.MESSAGE_CONTENT)
-                .addEventListeners(new gnomebot())
+                .addEventListeners(new ihateemojis(), new gnomebot())
                 .build().awaitReady();
 
         CommandListUpdateAction commands = api.updateCommands();
@@ -31,7 +31,7 @@ public class gnome {
         commands.addCommands(Commands.slash("price", "Get the current price of an item")
                 .setContexts(InteractionContextType.ALL)
                 .setIntegrationTypes(IntegrationType.ALL)
-                .addOption(OptionType.STRING, "query", "Item to lookup", true));
+                .addOption(OptionType.STRING, "query", "Item to lookup", true, true));
         commands.queue();
     }
 }

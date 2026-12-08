@@ -8,9 +8,11 @@ import net.dv8tion.jda.api.components.textdisplay.TextDisplay;
 import net.dv8tion.jda.api.components.thumbnail.Thumbnail;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
+import net.dv8tion.jda.api.events.interaction.command.CommandAutoCompleteInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
+import net.dv8tion.jda.api.interactions.commands.Command;
 import net.dv8tion.jda.api.interactions.commands.OptionMapping;
 
 import java.awt.*;
@@ -37,6 +39,29 @@ public class gnomebot extends ListenerAdapter {
             }
         }
 
+        @Override
+        public void onCommandAutoCompleteInteraction(CommandAutoCompleteInteractionEvent event) {
+            switch (event.getName()) {
+                case "price":
+                    OptionMapping query = event.getOption("query");
+                    assert query != null;
+                    try {
+                        itemsearch(event, query.getAsString());
+                    } catch (IOException | InterruptedException e) {
+                        throw new RuntimeException(e);
+                    }
+                case "joe":
+            }
+        }
+
+        public void itemsearch(CommandAutoCompleteInteractionEvent event, String query) throws IOException, InterruptedException {
+            wowapi wow = new wowapi();
+            List<wowapi.ItemOption> wowChoices = wow.searchItems(query);
+            List<Command.Choice> choices = wowChoices.stream()
+                    .map(item -> new Command.Choice(item.name(), item.name())).toList();
+            event.replyChoices(choices).queue();
+        }
+
         public static String formatCurrency(double totalGold) {
             long totalCopper = Math.round(totalGold * 10000);
             long gold = totalCopper / 10000;
@@ -45,7 +70,10 @@ public class gnomebot extends ListenerAdapter {
             long silver = remainingCopper / 100;
             long copper = remainingCopper % 100;
 
-            return String.format("%dg %ds %dc", gold, silver, copper);
+            return String.format("%d %s %d %s %d %s",
+                    gold, ihateemojis.getFormatted("gold"),
+                    silver, ihateemojis.getFormatted("silver"),
+                    copper, ihateemojis.getFormatted("copper"));
         }
 
         public void price(SlashCommandInteractionEvent event, String query) throws IOException, InterruptedException {
@@ -60,33 +88,32 @@ public class gnomebot extends ListenerAdapter {
             wowapi.itemData name = wow.getItemName(price.itemID());
 
             List<SectionContentComponent> child = new ArrayList<>();
-            child.add(TextDisplay.of(name.quality()));
             if (price.allyPrice() != 9.223372036854776E14) {
                 child.add(TextDisplay.of(String.format("Alliance AH: %s Total at Price: %s", formatCurrency(price.allyPrice()), price.allyquant())));
             }
             if (price.nPrice() != 9.223372036854776E14) {
                 child.add(TextDisplay.of(String.format("Neutral AH: %s Total at Price: %s", formatCurrency(price.nPrice()), price.nquant())));
             }
+            if (name.vendor() != 0) {
+                child.add(TextDisplay.of(String.format("Vendor: %s", formatCurrency(name.vendor()))));
+            }
 
             Container container = Container.of(
                         TextDisplay.of("## [" + name.name()+"](https://www.wowhead.com/forever/item="+ price.itemID()+")"),
+                        TextDisplay.of(name.quality()),
                         Section.of(
                                 Thumbnail.fromUrl(name.icon()).withDescription(name.name()),
                                 child
                         ),
                         Separator.createDivider(Separator.Spacing.SMALL),
-                        TextDisplay.of("-# V0.1")
+                        TextDisplay.of("-# V0.2")
                 ).withAccentColor(new Color(getColor(name.quality())));
 
-
-            //event.getHook().sendMessage(String.format("Yo yo yo here is the price of the %s: %s we got %s. Neutral price: %s, %s of them",
-            //        name.name(),formatCurrency(price.allyPrice()), price.allyquant(), formatCurrency(price.nPrice()), price.nquant())).queue();
             event.getHook().sendMessageComponents(container).useComponentsV2().queue();
         }
 
         private int getColor(String quality) {
             return switch (quality) {
-                case "Common" -> 16777215;
                 case "Uncommon" -> 2031360;
                 case "Rare" -> 28893;
                 case "Epic" -> 10696174;
@@ -103,7 +130,7 @@ public class gnomebot extends ListenerAdapter {
         public void onMessageReceived(MessageReceivedEvent event)
         {
             if (event.getAuthor().isBot()) return;
-            // We don't want to respond to other bot accounts, including ourself
+            // We don't want to respond to other bot accounts, including ourselves
             Message message = event.getMessage();
             String content = message.getContentRaw();
             // getContentRaw() is an atomic getter
